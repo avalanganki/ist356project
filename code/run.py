@@ -38,6 +38,7 @@ def run_pipeline(collect_minutes: float = 0) -> list[Path]:
         parse.read_static_table(zip_path, "trips"),
         parse.read_static_table(zip_path, "calendar"),
         arrivals["start_date"].unique(),
+        parse.read_static_table(zip_path, "calendar_dates"),
     )
 
     delays = transform.add_delays(arrivals, sched)

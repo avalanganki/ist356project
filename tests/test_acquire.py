@@ -3,6 +3,8 @@ import pytest
 import requests
 
 import acquire
+import os
+import time
 
 
 class FakeResponse:
@@ -36,3 +38,24 @@ def test_http_error_raises_and_leaves_no_file(tmp_path, monkeypatch):
     with pytest.raises(requests.HTTPError):
         acquire.download_static_schedule("http://example.test/x.zip", dest)
     assert not dest.exists()
+
+def _make_stale(path):
+    old = time.time() - 48 * 3600
+    os.utime(path, (old, old))
+
+
+def test_stale_cache_is_refreshed(tmp_path, monkeypatch):
+    dest = tmp_path / "gtfs.zip"
+    dest.write_bytes(b"old")
+    _make_stale(dest)
+    monkeypatch.setattr(acquire.requests, "get", lambda url, timeout: FakeResponse(b"new"))
+    assert acquire.download_static_schedule("http://example.test/x.zip", dest, max_age_hours=12).read_bytes() == b"new"
+
+
+def test_failed_refresh_falls_back_to_stale_copy(tmp_path, monkeypatch):
+    dest = tmp_path / "gtfs.zip"
+    dest.write_bytes(b"old")
+    _make_stale(dest)
+    err = requests.HTTPError("503")
+    monkeypatch.setattr(acquire.requests, "get", lambda url, timeout: FakeResponse(status_error=err))
+    assert acquire.download_static_schedule("http://example.test/x.zip", dest, max_age_hours=12).read_bytes() == b"old"

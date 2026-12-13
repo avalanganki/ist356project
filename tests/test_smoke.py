@@ -1,12 +1,15 @@
 """Smoke tests: do the programs run end to end without crashing?"""
 import subprocess
 import sys
+from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+APP = Path(__file__).resolve().parent.parent / "code" / "app.py"
+
 
 def test_app_runs_from_committed_output():
-    at = AppTest.from_file("code/app.py").run(timeout=30)
+    at = AppTest.from_file(str(APP)).run(timeout=30)
     assert not at.exception
 
 

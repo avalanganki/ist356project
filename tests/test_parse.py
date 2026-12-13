@@ -46,3 +46,9 @@ def test_read_static_table(tmp_path):
         z.writestr("stop_times.txt", "trip_id,stop_id,arrival_time\nT1,101N,25:01:00\n")
     df = parse.read_static_table(zp, "stop_times")
     assert df.loc[0, "arrival_time"] == "25:01:00"
+
+def test_parse_all_ignores_unlisted_feeds(tmp_path):
+    make_pb(tmp_path / "ACE" / "a.pb")
+    make_pb(tmp_path / "SIR" / "a.pb")
+    df = parse.parse_all(tmp_path, feeds={"ACE": ""})
+    assert df["feed"].unique().tolist() == ["ACE"]

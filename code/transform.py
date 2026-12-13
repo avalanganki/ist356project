@@ -27,21 +27,26 @@ def trip_key(trip_ids: pd.Series) -> pd.Series:
     return trip_ids.str.extract(r"(\d{6}_\w+?\.{1,2}[NS])")[0]
 
 
-def active_services(calendar: pd.DataFrame, service_date: str) -> set[str]:
-    """service_ids running on a YYYYMMDD date."""
+def active_services(calendar: pd.DataFrame, service_date: str, calendar_dates: pd.DataFrame | None = None) -> set[str]:
+    """service_ids running on a YYYYMMDD date, including date-specific adds and removals."""
     day = DAYS[pd.to_datetime(service_date, format="%Y%m%d").day_of_week]
     on = (
         (calendar[day] == "1")
         & (calendar["start_date"] <= service_date)
         & (calendar["end_date"] >= service_date)
     )
-    return set(calendar.loc[on, "service_id"])
+    active = set(calendar.loc[on, "service_id"])
+    if calendar_dates is not None:
+        today = calendar_dates[calendar_dates["date"] == service_date]
+        active |= set(today.loc[today["exception_type"] == "1", "service_id"])
+        active -= set(today.loc[today["exception_type"] == "2", "service_id"])
+    return active
 
 
-def scheduled_arrivals(stop_times, trips, calendar, service_dates) -> pd.DataFrame:
+def scheduled_arrivals(stop_times, trips, calendar, service_dates, calendar_dates=None) -> pd.DataFrame:
     """Scheduled arrival datetimes for every trip running on the given dates."""
     active = pd.concat(
-        [trips.loc[trips["service_id"].isin(active_services(calendar, d)), ["trip_id"]].assign(start_date=d)
+        [trips.loc[trips["service_id"].isin(active_services(calendar, d, calendar_dates)), ["trip_id"]].assign(start_date=d)
          for d in service_dates],
         ignore_index=True,
     )

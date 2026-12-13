@@ -44,14 +44,15 @@ def parse_snapshot(path: Path) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=RT_COLUMNS)
 
 
-def parse_all(raw_dir: Path = config.RAW_DIR) -> pd.DataFrame:
-    """Parse every snapshot under raw_dir. Corrupt or partial files are logged and skipped."""
+def parse_all(raw_dir: Path = config.RAW_DIR, feeds: dict[str, str] = config.SUBWAY_FEEDS) -> pd.DataFrame:
+    """Parse snapshots for the configured feeds only. Corrupt or partial files are logged and skipped."""
     frames = []
-    for path in sorted(raw_dir.glob("*/*.pb")):
-        try:
-            frames.append(parse_snapshot(path))
-        except DecodeError as err:
-            log.warning("Skipped %s: %s", path.name, err)
+    for name in feeds:
+        for path in sorted((raw_dir / name).glob("*.pb")):
+            try:
+                frames.append(parse_snapshot(path))
+            except DecodeError as err:
+                log.warning("Skipped %s: %s", path.name, err)
     if not frames:
         return pd.DataFrame(columns=RT_COLUMNS)
     return pd.concat(frames, ignore_index=True)

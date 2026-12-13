@@ -53,3 +53,11 @@ def test_summarize_filters_small_lines():
 def test_trip_key_ignores_path_suffix():
     ids = pd.Series(["083200_2..N01R", "084950_D..S", "085550_A..N86X003", "X-Sunday-00_112150_GS.N04R"])
     assert transform.trip_key(ids).tolist() == ["083200_2..N", "084950_D..S", "085550_A..N", "112150_GS.N"]
+
+
+def test_active_services_applies_calendar_dates():
+    cal = pd.DataFrame([{**{d: "0" for d in transform.DAYS}, "sunday": "1",
+                         "service_id": "SUN", "start_date": "20261001", "end_date": "20270101"}])
+    cd = pd.DataFrame({"service_id": ["SUN", "WORK"], "date": ["20261213", "20261213"],
+                       "exception_type": ["2", "1"]})
+    assert transform.active_services(cal, "20261213", cd) == {"WORK"}
