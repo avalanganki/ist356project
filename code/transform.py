@@ -21,6 +21,12 @@ def last_predictions(rt: pd.DataFrame) -> pd.DataFrame:
     return last[dropped_out & near_arrival].drop(columns="final_ts")
 
 
+def trip_key(trip_ids: pd.Series) -> pd.Series:
+    """Origin time + route + direction, e.g. '083200_2..N'. Drops the path suffix,
+    which often differs between the static schedule and the real-time feed."""
+    return trip_ids.str.extract(r"(\d{6}_\w+?\.{1,2}[NS])")[0]
+
+
 def active_services(calendar: pd.DataFrame, service_date: str) -> set[str]:
     """service_ids running on a YYYYMMDD date."""
     day = DAYS[pd.to_datetime(service_date, format="%Y%m%d").day_of_week]
@@ -40,13 +46,11 @@ def scheduled_arrivals(stop_times, trips, calendar, service_dates) -> pd.DataFra
         ignore_index=True,
     )
     sched = stop_times.merge(active, on="trip_id")[["trip_id", "start_date", "stop_id", "arrival_time"]]
-    # GUESS: real-time trip_id is the end of the static one, e.g. "..._000600_1..N03R"
-    sched["rt_trip_id"] = sched["trip_id"].str.extract(r"(\d{6}_[^_]+)$")[0]
+    sched["trip_key"] = trip_key(sched["trip_id"])
     base = pd.to_datetime(sched["start_date"], format="%Y%m%d")
     sched["scheduled"] = (base + pd.to_timedelta(sched["arrival_time"])).dt.tz_localize(
         TZ, ambiguous="NaT", nonexistent="NaT"
-    )                   
-    sched["trip_key"] = trip_key(sched["trip_id"])                                           # handles "25:01:00"
+    )                                                              # handles "25:01:00"
     return sched.drop(columns="trip_id")
 
 
@@ -75,10 +79,6 @@ def summarize_by_line(df: pd.DataFrame, min_trips: int = config.MIN_TRIPS_PER_LI
     )
     return out[out["trips"] >= min_trips].sort_values("late_rate", ascending=False)
 
-def trip_key(trip_ids: pd.Series) -> pd.Series:
-    """Origin time + route + direction, e.g. '083200_2..N'. Drops the path suffix,
-    which often differs between the static schedule and the real-time feed."""
-    return trip_ids.str.extract(r"(\d{6}_\w+?\.{1,2}[NS])")[0]
 
 if __name__ == "__main__":
     from parse import parse_all, read_static_table
