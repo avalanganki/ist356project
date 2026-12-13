@@ -94,3 +94,5 @@ if __name__ == "__main__":
     delays = add_delays(arrivals, sched)
     print(f"Matched {len(delays):,} of {len(arrivals):,} arrivals ({len(delays) / max(len(arrivals), 1):.0%})")
     print(summarize_by_line(delays, min_trips=1))
+    from store import save_outputs
+    print(save_outputs(delays, summarize_by_line(delays)))

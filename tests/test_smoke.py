@@ -1,20 +1,15 @@
-"""Smoke test — does the program run at all, start to finish, without crashing?
-
-It runs code/project.py the same way you would from a terminal. Add a test like
-this for each program in your project (for a Streamlit app, see
-streamlit.testing.v1.AppTest).
-"""
-
+"""Smoke tests: do the programs run end to end without crashing?"""
 import subprocess
 import sys
 
+from streamlit.testing.v1 import AppTest
 
-def test_project_runs():
-    result = subprocess.run(
-        [sys.executable, "code/project.py"],
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
+
+def test_app_runs_from_committed_output():
+    at = AppTest.from_file("code/app.py").run(timeout=30)
+    assert not at.exception
+
+
+def test_run_help():
+    result = subprocess.run([sys.executable, "code/run.py", "--help"], capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
-    assert "HELLO FROM MY IST356 PROJECT!" in result.stdout
