@@ -162,3 +162,7 @@ cython_debug/
 #.idea/
 
 
+
+# Project data: keep the folder, ignore downloads and snapshots
+cache/*
+!cache/.gitkeep

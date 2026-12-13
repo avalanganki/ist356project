@@ -21,3 +21,6 @@ def download_static_schedule(url: str = config.STATIC_GTFS_URL, dest: Path | Non
     tmp.write_bytes(response.content)
     tmp.replace(dest) 
     return dest
+
+if __name__ == "__main__":
+    print(f"Saved to {download_static_schedule()}")
